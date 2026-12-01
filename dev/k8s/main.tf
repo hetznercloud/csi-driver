@@ -8,7 +8,7 @@ data "terraform_remote_state" "infra" {
 }
 
 module "k8s" {
-  source = "github.com/hetznercloud/kubernetes-dev-env//modules/k8s?ref=v0.11.0"
+  source = "github.com/hetznercloud/kubernetes-dev-env//modules/k8s?ref=v0.11.1"
 
   # We deploy the csi-driver through skaffold, its the application under development/test.
   deploy_csi_driver = false
