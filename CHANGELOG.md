@@ -1,5 +1,24 @@
 # Changelog
 
+## [v2.25.0](https://github.com/hetznercloud/csi-driver/releases/tag/v2.25.0)
+
+[Compare to previous version](https://github.com/hetznercloud/csi-driver/compare/v2.24.3...v2.25.0)
+
+### Disable dm-crypt workqueues for encrypted volumes
+
+You can now turn off dm-crypt's read and write workqueues for LUKS-encrypted volumes, which lowers I/O latency. Set the new keys in your encryption secret; this needs Linux 5.9+ on the nodes.
+
+```yaml
+stringData:
+  encryption-passphrase: foobar
+  encryption-disable-read-workqueue: "true"
+  encryption-disable-write-workqueue: "true"
+```
+
+### Features
+
+- allow disabling dm-crypt workqueues for encrypted volumes (#1563) ([e8e8347](https://github.com/hetznercloud/csi-driver/commit/e8e83475f457636c99d7fd28dcb3840d10221b57))
+
 ## [v2.24.3](https://github.com/hetznercloud/csi-driver/releases/tag/v2.24.3)
 
 [Compare to previous version](https://github.com/hetznercloud/csi-driver/compare/v2.24.2...v2.24.3)
