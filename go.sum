@@ -42,6 +42,8 @@ github.com/hashicorp/go-rootcerts v1.0.2 h1:jzhAVGtqPKbwpyCPELlgNWhE1znq+qwJtW5O
 github.com/hashicorp/go-rootcerts v1.0.2/go.mod h1:pqUvnprVnM5bf7AOirdbb01K4ccR319Vf4pU3K5EGc8=
 github.com/hashicorp/nomad/api v0.0.0-20261116114045-359056d76692 h1:EBFeO2styTmMjR5lKykXZhi3FDAA5LpVILsmsfs1xAc=
 github.com/hashicorp/nomad/api v0.0.0-20261116114045-359056d76692/go.mod h1:x/V7eEDwMx7UTOAb/Bc4mMsTfy5GdOP4sQY0a4Mmm1g=
+github.com/hashicorp/nomad/api v0.0.0-20261203142733-d7d6b9c28442 h1:Jku7E4K6k+uqj+Q0lS6rCtE2EefM+/Sg0kqXiXQPTds=
+github.com/hashicorp/nomad/api v0.0.0-20261203142733-d7d6b9c28442/go.mod h1:x/V7eEDwMx7UTOAb/Bc4mMsTfy5GdOP4sQY0a4Mmm1g=
 github.com/hetznercloud/hcloud-go/v2 v2.53.0 h1:GC8U/52bG7gTDB0pnwKrXcG0JsR5qnmVwuYnjHitcug=
 github.com/hetznercloud/hcloud-go/v2 v2.53.0/go.mod h1:K0kt2xJQO5cRpoU/JPy5JLRCG0Ua0hKyiawu2z2pkOY=
 github.com/hetznercloud/hcloud-go/v2 v2.54.0 h1:yKm19UxKsJ8K0aXphZCD3JK5zd7rRdjtsfHKMyjPKe0=
