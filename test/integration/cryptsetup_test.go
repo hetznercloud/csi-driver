@@ -27,7 +27,7 @@ func TestCryptSetup(t *testing.T) {
 	}
 	passphrase := "passphrase"
 
-	if err := cryptSetup.Format(ctx, device, passphrase); err != nil {
+	if err := cryptSetup.Format(ctx, device, passphrase, volumes.LUKSFormatOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	decryptedName := name + "-decrypted"
@@ -72,7 +72,7 @@ func TestStaleLUKSMapperIsReplaced(t *testing.T) {
 	staleDevice := createLoopDevice(t, "stale-previous")
 	currentDevice := createLoopDevice(t, "stale-current")
 	for _, device := range []string{staleDevice, currentDevice} {
-		if err := cryptSetup.Format(ctx, device, passphrase); err != nil {
+		if err := cryptSetup.Format(ctx, device, passphrase, volumes.LUKSFormatOpts{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -111,7 +111,7 @@ func TestStaleLUKSMapperInUseIsKept(t *testing.T) {
 	staleDevice := createLoopDevice(t, "stale-in-use-previous")
 	currentDevice := createLoopDevice(t, "stale-in-use-current")
 	for _, device := range []string{staleDevice, currentDevice} {
-		if err := cryptSetup.Format(ctx, device, passphrase); err != nil {
+		if err := cryptSetup.Format(ctx, device, passphrase, volumes.LUKSFormatOpts{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -185,7 +185,7 @@ func TestCryptSetupOpenWorkqueueFlags(t *testing.T) {
 			luksDeviceName := "workqueue-" + tc.name
 
 			device := createLoopDevice(t, luksDeviceName)
-			if err := cryptSetup.Format(ctx, device, passphrase); err != nil {
+			if err := cryptSetup.Format(ctx, device, passphrase, volumes.LUKSFormatOpts{}); err != nil {
 				t.Fatal(err)
 			}
 			if err := cryptSetup.Open(ctx, device, luksDeviceName, passphrase, tc.opts); err != nil {
