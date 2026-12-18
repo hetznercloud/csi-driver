@@ -223,17 +223,17 @@ func TestLUKSOpenArgs(t *testing.T) {
 	}{
 		{
 			Name: "default",
-			Want: []string{"luksOpen", "--allow-discards", "/dev/sdb", "luks-sdb"},
+			Want: []string{"luksOpen", "--allow-discards", "--disable-keyring", "/dev/sdb", "luks-sdb"},
 		},
 		{
 			Name: "read workqueue disabled",
 			Opts: LUKSOpenOpts{DisableReadWorkqueue: true},
-			Want: []string{"luksOpen", "--allow-discards", "--perf-no_read_workqueue", "/dev/sdb", "luks-sdb"},
+			Want: []string{"luksOpen", "--allow-discards", "--disable-keyring", "--perf-no_read_workqueue", "/dev/sdb", "luks-sdb"},
 		},
 		{
 			Name: "write workqueue disabled",
 			Opts: LUKSOpenOpts{DisableWriteWorkqueue: true},
-			Want: []string{"luksOpen", "--allow-discards", "--perf-no_write_workqueue", "/dev/sdb", "luks-sdb"},
+			Want: []string{"luksOpen", "--allow-discards", "--disable-keyring", "--perf-no_write_workqueue", "/dev/sdb", "luks-sdb"},
 		},
 		{
 			Name: "both workqueues disabled",
@@ -241,6 +241,7 @@ func TestLUKSOpenArgs(t *testing.T) {
 			Want: []string{
 				"luksOpen",
 				"--allow-discards",
+				"--disable-keyring",
 				"--perf-no_read_workqueue",
 				"--perf-no_write_workqueue",
 				"/dev/sdb",
@@ -254,6 +255,44 @@ func TestLUKSOpenArgs(t *testing.T) {
 			got := luksOpenArgs("/dev/sdb", "luks-sdb", testCase.Opts)
 			if !slices.Equal(got, testCase.Want) {
 				t.Fatalf("luksOpenArgs() = %v, want %v", got, testCase.Want)
+			}
+		})
+	}
+}
+
+func TestLUKSFormatArgs(t *testing.T) {
+	testCases := []struct {
+		Name string
+		Opts LUKSFormatOpts
+		Want []string
+	}{
+		{
+			Name: "default",
+			Want: []string{"luksFormat", "--type", "luks1", "/dev/sdb"},
+		},
+		{
+			Name: "luks1",
+			Opts: LUKSFormatOpts{Version: LUKSVersion1},
+			Want: []string{"luksFormat", "--type", "luks1", "/dev/sdb"},
+		},
+		{
+			Name: "luks2",
+			Opts: LUKSFormatOpts{Version: LUKSVersion2},
+			Want: []string{
+				"luksFormat",
+				"--type", "luks2",
+				"--pbkdf", "argon2id",
+				"--pbkdf-memory", "65536",
+				"/dev/sdb",
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.Name, func(t *testing.T) {
+			got := luksFormatArgs("/dev/sdb", testCase.Opts)
+			if !slices.Equal(got, testCase.Want) {
+				t.Fatalf("luksFormatArgs() = %v, want %v", got, testCase.Want)
 			}
 		})
 	}

@@ -47,16 +47,61 @@ func (cs *CryptSetup) Status(luksDeviceName string) (LUKSDeviceStatus, error) {
 	return status, nil
 }
 
-func (cs *CryptSetup) Format(ctx context.Context, devicePath string, passphrase string) error {
+// LUKSVersion is the on-disk format of a LUKS device.
+type LUKSVersion string
+
+const (
+	LUKSVersion1 LUKSVersion = "luks1"
+	LUKSVersion2 LUKSVersion = "luks2"
+)
+
+// luks2PBKDFMemoryKiB caps the memory cost of the argon2id key derivation of
+// LUKS2 (64 MiB, the second recommended setting of RFC 9106). Without it
+// cryptsetup sizes the cost from the host's RAM (up to 1 GiB) and ignores the
+// container's memory limit, so formatting or opening the device in a node plugin
+// with a lower limit gets OOM-killed. A format killed that way leaves a LUKS2
+// header without a keyslot, which can never be opened. The cost is stored in
+// the LUKS header and paid again at every open.
+const luks2PBKDFMemoryKiB = "65536"
+
+// LUKSFormatOpts are persisted in the LUKS header and only apply when the
+// device is formatted.
+type LUKSFormatOpts struct {
+	// Version defaults to LUKS1.
+	Version LUKSVersion
+}
+
+func (o LUKSFormatOpts) version() LUKSVersion {
+	if o.Version == LUKSVersion2 {
+		return LUKSVersion2
+	}
+	return LUKSVersion1
+}
+
+func (cs *CryptSetup) Format(ctx context.Context, devicePath string, passphrase string, opts LUKSFormatOpts) error {
 	cs.logger.Info(
 		"formatting LUKS device",
 		"devicePath", devicePath,
+		"luksVersion", opts.version(),
 	)
-	output, _, err := cryptsetupWithStdin(ctx, passphrase, "luksFormat", "--type", "luks1", devicePath)
+	output, _, err := cryptsetupWithStdin(ctx, passphrase, luksFormatArgs(devicePath, opts)...)
 	if err != nil {
 		return fmt.Errorf("unable to format device %s with LUKS: %s", devicePath, output)
 	}
 	return nil
+}
+
+func luksFormatArgs(devicePath string, opts LUKSFormatOpts) []string {
+	if opts.version() == LUKSVersion2 {
+		return []string{
+			"luksFormat",
+			"--type", string(LUKSVersion2),
+			"--pbkdf", "argon2id",
+			"--pbkdf-memory", luks2PBKDFMemoryKiB,
+			devicePath,
+		}
+	}
+	return []string{"luksFormat", "--type", string(LUKSVersion1), devicePath}
 }
 
 // LUKSOpenOpts are not persisted in the LUKS header and only apply until the
@@ -125,7 +170,11 @@ func (cs *CryptSetup) Open(
 }
 
 func luksOpenArgs(devicePath string, luksDeviceName string, opts LUKSOpenOpts) []string {
-	args := []string{"luksOpen", "--allow-discards"}
+	// --disable-keyring keeps the volume key in the dm-crypt table instead of the
+	// kernel keyring. Resize reloads that table without the passphrase, which
+	// fails for a LUKS2 device whose key is in the keyring. LUKS1 never uses the
+	// keyring, so nothing changes for it.
+	args := []string{"luksOpen", "--allow-discards", "--disable-keyring"}
 	if opts.DisableReadWorkqueue {
 		args = append(args, "--perf-no_read_workqueue")
 	}
