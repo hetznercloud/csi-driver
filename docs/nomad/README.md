@@ -305,3 +305,5 @@ secrets {
 
 > [!NOTE]
 > Consider using HashiCorp Vault for secrets management, see https://developer.hashicorp.com/nomad/docs/job-specification/template#vault-kv-api-v2
+
+To format the volume with LUKS2 instead of LUKS1, add `"encryption-luks-version" = "luks2"` to the secrets. Opening or formatting a LUKS2 volume needs up to 64 MiB of memory in the node task, which its default `memory = 64` does not leave; raise it (e.g. with `memory_max`) first. See [Encrypting Volumes with LUKS](../kubernetes/guides/volumes-encrypted-with-luks.md) for details.

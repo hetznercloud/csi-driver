@@ -31,6 +31,7 @@ type MountOpts struct {
 	Readonly             bool
 	Additional           []string // Additional mount options/flags passed to /bin/mount
 	EncryptionPassphrase string
+	EncryptionFormatOpts LUKSFormatOpts
 	EncryptionOpenOpts   LUKSOpenOpts
 	FsFormatOptions      string
 }
@@ -123,7 +124,7 @@ func (s *LinuxMountService) Publish(ctx context.Context, targetPath string, devi
 			if opts.Readonly {
 				return fmt.Errorf("cannot publish unformatted disk %s in read-only mode", devicePath)
 			}
-			if err = s.cryptSetup.Format(ctx, devicePath, opts.EncryptionPassphrase); err != nil {
+			if err = s.cryptSetup.Format(ctx, devicePath, opts.EncryptionPassphrase, opts.EncryptionFormatOpts); err != nil {
 				return err
 			}
 		} else if existingFSType != "crypto_LUKS" {

@@ -47,9 +47,29 @@ func NewNodeService(
 
 const (
 	encryptionPassphraseKey            = "encryption-passphrase"
+	encryptionLUKSVersionKey           = "encryption-luks-version"
 	encryptionDisableReadWorkqueueKey  = "encryption-disable-read-workqueue"
 	encryptionDisableWriteWorkqueueKey = "encryption-disable-write-workqueue"
 )
+
+func parseEncryptionFormatOpts(secrets map[string]string) (volumes.LUKSFormatOpts, error) {
+	value, ok := secrets[encryptionLUKSVersionKey]
+	if !ok {
+		return volumes.LUKSFormatOpts{}, nil
+	}
+	switch version := volumes.LUKSVersion(value); version {
+	case volumes.LUKSVersion1, volumes.LUKSVersion2:
+		return volumes.LUKSFormatOpts{Version: version}, nil
+	default:
+		return volumes.LUKSFormatOpts{}, fmt.Errorf(
+			"invalid value %q for secret key %s: must be %q or %q",
+			value,
+			encryptionLUKSVersionKey,
+			volumes.LUKSVersion1,
+			volumes.LUKSVersion2,
+		)
+	}
+}
 
 func parseEncryptionOpenOpts(secrets map[string]string) (volumes.LUKSOpenOpts, error) {
 	var opts volumes.LUKSOpenOpts
@@ -95,6 +115,10 @@ func (s *NodeService) NodePublishVolume(ctx context.Context, req *proto.NodePubl
 		return nil, status.Error(codes.InvalidArgument, "missing device path")
 	}
 
+	encryptionFormatOpts, err := parseEncryptionFormatOpts(req.GetSecrets())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
 	encryptionOpenOpts, err := parseEncryptionOpenOpts(req.GetSecrets())
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
@@ -106,6 +130,7 @@ func (s *NodeService) NodePublishVolume(ctx context.Context, req *proto.NodePubl
 		opts = volumes.MountOpts{
 			BlockVolume:          true,
 			EncryptionPassphrase: req.GetSecrets()[encryptionPassphraseKey],
+			EncryptionFormatOpts: encryptionFormatOpts,
 			EncryptionOpenOpts:   encryptionOpenOpts,
 		}
 	case req.GetVolumeCapability().GetMount() != nil:
@@ -115,6 +140,7 @@ func (s *NodeService) NodePublishVolume(ctx context.Context, req *proto.NodePubl
 			Readonly:             req.GetReadonly(),
 			Additional:           mount.GetMountFlags(),
 			EncryptionPassphrase: req.GetSecrets()[encryptionPassphraseKey],
+			EncryptionFormatOpts: encryptionFormatOpts,
 			EncryptionOpenOpts:   encryptionOpenOpts,
 			FsFormatOptions:      req.GetVolumeContext()["fsFormatOptions"],
 		}

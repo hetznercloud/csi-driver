@@ -205,6 +205,90 @@ func TestNodeServiceNodePublishEncryptionOpenOpts(t *testing.T) {
 	}
 }
 
+func TestNodeServiceNodePublishEncryptionFormatOpts(t *testing.T) {
+	testCases := []struct {
+		Name    string
+		Secrets map[string]string
+		Want    volumes.LUKSFormatOpts
+		Code    codes.Code
+	}{
+		{
+			Name:    "defaults",
+			Secrets: map[string]string{"encryption-passphrase": "secret"},
+			Want:    volumes.LUKSFormatOpts{},
+		},
+		{
+			Name: "luks1",
+			Secrets: map[string]string{
+				"encryption-passphrase":   "secret",
+				"encryption-luks-version": "luks1",
+			},
+			Want: volumes.LUKSFormatOpts{Version: volumes.LUKSVersion1},
+		},
+		{
+			Name: "luks2",
+			Secrets: map[string]string{
+				"encryption-passphrase":   "secret",
+				"encryption-luks-version": "luks2",
+			},
+			Want: volumes.LUKSFormatOpts{Version: volumes.LUKSVersion2},
+		},
+		{
+			Name: "invalid value",
+			Secrets: map[string]string{
+				"encryption-passphrase":   "secret",
+				"encryption-luks-version": "LUKS2",
+			},
+			Code: codes.InvalidArgument,
+		},
+		{
+			Name: "empty value",
+			Secrets: map[string]string{
+				"encryption-passphrase":   "secret",
+				"encryption-luks-version": "",
+			},
+			Code: codes.InvalidArgument,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.Name, func(t *testing.T) {
+			env := newNodeServerTestEnv(t)
+
+			env.volumeMountService.PublishFunc = func(
+				_ context.Context,
+				_ string,
+				_ string,
+				_ string,
+				opts volumes.MountOpts,
+			) error {
+				if opts.EncryptionFormatOpts != testCase.Want {
+					t.Errorf("unexpected encryption format opts: %+v, want %+v", opts.EncryptionFormatOpts, testCase.Want)
+				}
+				return nil
+			}
+
+			_, err := env.service.NodePublishVolume(env.ctx, &proto.NodePublishVolumeRequest{
+				VolumeId:   "1",
+				TargetPath: "target",
+				VolumeCapability: &proto.VolumeCapability{
+					AccessMode: &proto.VolumeCapability_AccessMode{
+						Mode: proto.VolumeCapability_AccessMode_SINGLE_NODE_WRITER,
+					},
+					AccessType: &proto.VolumeCapability_Mount{
+						Mount: &proto.VolumeCapability_MountVolume{FsType: "ext4"},
+					},
+				},
+				PublishContext: map[string]string{"devicePath": "devpath"},
+				Secrets:        testCase.Secrets,
+			})
+			if status.Code(err) != testCase.Code {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
+
 func TestNodeServiceNodePublishPublishError(t *testing.T) {
 	env := newNodeServerTestEnv(t)
 

@@ -68,7 +68,7 @@ func TestVolumePublishUnpublish(t *testing.T) {
 			name:      "encrypted-correct-formatted-1",
 			mountOpts: volumes.MountOpts{EncryptionPassphrase: "passphrase"},
 			prepare: func(ctx context.Context, mounter *mount.SafeFormatAndMount, cs *volumes.CryptSetup, device string) error {
-				return cs.Format(ctx, device, "passphrase")
+				return cs.Format(ctx, device, "passphrase", volumes.LUKSFormatOpts{})
 			},
 			expectedError: nil,
 		},
@@ -76,7 +76,7 @@ func TestVolumePublishUnpublish(t *testing.T) {
 			name:      "encrypted-correct-formatted-2",
 			mountOpts: volumes.MountOpts{EncryptionPassphrase: "passphrase"},
 			prepare: func(ctx context.Context, mounter *mount.SafeFormatAndMount, cs *volumes.CryptSetup, device string) error {
-				if err := cs.Format(ctx, device, "passphrase"); err != nil {
+				if err := cs.Format(ctx, device, "passphrase", volumes.LUKSFormatOpts{}); err != nil {
 					return err
 				}
 
@@ -215,9 +215,11 @@ func TestVolumeResize(t *testing.T) {
 	tests := []*struct {
 		name       string
 		passphrase string
+		formatOpts volumes.LUKSFormatOpts
 	}{
-		{"plain", ""},
-		{"encrypted", "passphrase"},
+		{"plain", "", volumes.LUKSFormatOpts{}},
+		{"encrypted", "passphrase", volumes.LUKSFormatOpts{}},
+		{"encrypted-luks2", "passphrase", volumes.LUKSFormatOpts{Version: volumes.LUKSVersion2}},
 	}
 
 	for _, test := range tests {
@@ -243,7 +245,7 @@ func TestVolumeResize(t *testing.T) {
 				}
 			} else {
 				decryptedName := test.name + "-decrypted"
-				if err := cryptSetup.Format(ctx, device, test.passphrase); err != nil {
+				if err := cryptSetup.Format(ctx, device, test.passphrase, test.formatOpts); err != nil {
 					t.Fatal()
 				}
 				if err := cryptSetup.Open(ctx, device, decryptedName, test.passphrase, volumes.LUKSOpenOpts{}); err != nil {
@@ -329,8 +331,17 @@ func TestDetectDiskFormat(t *testing.T) {
 			prepare: func(ctx context.Context, mounter *mount.SafeFormatAndMount, device string) error {
 				logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 				cryptSetup := volumes.NewCryptSetup(logger)
-				err := cryptSetup.Format(ctx, device, "passphrase")
+				err := cryptSetup.Format(ctx, device, "passphrase", volumes.LUKSFormatOpts{})
 				return err
+			},
+			expectedFormat: "crypto_LUKS",
+		},
+		{
+			name: "crypto_LUKS2",
+			prepare: func(ctx context.Context, mounter *mount.SafeFormatAndMount, device string) error {
+				logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+				cryptSetup := volumes.NewCryptSetup(logger)
+				return cryptSetup.Format(ctx, device, "passphrase", volumes.LUKSFormatOpts{Version: volumes.LUKSVersion2})
 			},
 			expectedFormat: "crypto_LUKS",
 		},
